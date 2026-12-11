@@ -6,6 +6,10 @@ Cette carte interactive répond commune par commune, pour les 34 898 communes de
 
 C'est un outil citoyen, non lucratif, au code et aux données ouverts.
 
+**Voir la carte : https://nos-droits.github.io/carte-deserts-de-droits/**
+
+Le site est publié depuis la branche `gh-pages`, qui contient une copie du dossier `site/`. Après un nouveau calcul, recopiez `site/index.html` et `site/data.json` dans cette branche.
+
 ## Comment c'est calculé
 
 1. **Équipements** : la [Base permanente des équipements 2025](https://www.insee.fr/fr/statistiques/8217525) de l'Insee (géolocalisée).
