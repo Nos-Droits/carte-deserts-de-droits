@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des déserts de droits</title>
+<meta name="claude:search" content="Carte interactive de France qui estime, commune par commune, le temps d'accès aux services essentiels : école publique, poste, médecin, France services, gare, urgences, maternité. On choisit un service et un seuil en minutes, on voit les habitants au-delà, le classement des départements et la fiche de chaque commune. Points colorés du vert pâle au rouge sombre, encarts Outre-mer. Aussi appelée carte des déserts de services publics ou observatoire de l'accès aux services.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  civique, net, factuel : un service de cartographie publique, pas une affiche militante
+   IDEA   une carte statistique d'atlas : chaque commune est un point, la couleur dit la distance
+   PICTURE la France faite de 35 000 points, Outre-mer en encarts, qui rougit là où les services s'éloignent
+   COLOUR blanc / encre presque noire ; échelle du vert d'eau au rouge sombre ; accent rouge brique #c2412d
+   TYPE   Archivo (largeur étroite pour les titres) ; LAYOUT panneau de réglages à gauche, carte à droite, classement dessous */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111316);--ink:light-dark(#16181b,#eceef0);--mute:light-dark(#5d646c,#9aa2ab);--line:light-dark(#e3e6e9,#2a2e34);--panel:light-dark(#f4f6f7,#191c20);--acc:light-dark(#c2412d,#ef6a4f);--off:light-dark(#c9cfd4,#3b4149)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:80%;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1360px;margin:0 auto}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:14px}.top h1{font-size:clamp(30px,4.2vw,50px);font-weight:750;max-width:24ch}
+.top h1 b{color:var(--acc);font-weight:800}.top p{color:var(--mute);margin:12px 0 0;max-width:68ch}
+</style>
+<header class="band top"><div class="wrap">
+  <h1 id="headline">La carte des déserts de droits</h1>
+  <p>Temps de route depuis chaque commune jusqu'au service essentiel le plus proche, calculé sur le réseau routier OpenStreetMap à partir des équipements recensés par l'Insee en 2025. Choisissez un service et un seuil pour voir qui reste au-delà.</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;padding-top:6px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.panel{order:2}}
+@media(max-width:620px){.fig{min-height:540px}}
+.panel{display:flex;flex-direction:column;gap:18px}
+.box{background:var(--panel);border-radius:14px;padding:16px}
+.lab{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 13px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.thr{font-size:22px;font-weight:750;min-width:3.6em;text-align:right}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--bg);padding:10px;min-height:44px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.big{font-size:clamp(34px,4vw,44px);font-weight:800;font-stretch:80%;line-height:1;color:var(--acc)}
+.sub{color:var(--mute);font-size:14px;margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:14px}.kv span:nth-child(odd){color:var(--mute)}
+.search input{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.res{list-style:none;margin:6px 0 0;padding:0}.res button{width:100%;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;min-height:44px}
+.res button:hover,.res button:focus-visible{background:var(--bg)}
+.res small{color:var(--mute)}
+.fig{position:relative;min-height:min(78vh,760px);border-radius:16px;background:var(--bg);border:1px solid var(--line);overflow:hidden;touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.35;transform:translate(-50%,calc(-100% - 12px));white-space:nowrap;display:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px}
+.card h3{font-size:24px}.card .sub{margin-top:4px}
+.svc{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;align-items:baseline}
+.svc:first-of-type{border-top:0}.svc i{width:10px;height:10px;border-radius:50%;display:inline-block}.svc b{font-weight:650}.svc em{grid-column:2/4;font-style:normal;color:var(--mute);font-size:13px}
+.hide{display:none}
+</style>
+<main class="band" style="padding-top:0"><div class="wrap main">
+  <div class="panel">
+    <div class="box">
+      <p class="lab">Service</p>
+      <div class="chips" id="chips" role="group" aria-label="Service"></div>
+    </div>
+    <div class="box">
+      <p class="lab"><label for="thr">Seuil de temps d'accès</label></p>
+      <div class="row"><input id="thr" type="range" min="5" max="60" step="5" value="30"><span class="thr num" id="thrv">30 min</span></div>
+      <p class="lab" style="margin-top:12px">Affichage</p>
+      <div class="seg" role="group" aria-label="Affichage"><button id="mGrad" aria-pressed="true">Dégradé</button><button id="mThr" aria-pressed="false">Au-delà du seuil</button></div>
+    </div>
+    <div class="box" aria-live="polite">
+      <div class="big num" id="sPop">–</div>
+      <div class="sub" id="sTxt">habitants au-delà du seuil</div>
+      <div class="kv"><span>Part de la population</span><span class="num" id="sPct">–</span><span>Communes concernées</span><span class="num" id="sCom">–</span><span>Temps médian (par habitant)</span><span class="num" id="sMed">–</span><span>Équipements recensés</span><span class="num" id="sEq">–</span></div>
+    </div>
+    <div class="box search">
+      <p class="lab"><label for="q">Chercher une commune</label></p>
+      <input id="q" type="search" placeholder="Ex. Château-Chinon" autocomplete="off">
+      <ul class="res" id="res"></ul>
+    </div>
+    <div class="box card hide" id="card"></div>
+  </div>
+  <div>
+    <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Carte des communes de France colorées selon le temps d'accès au service choisi"></canvas><div class="load" id="load">Chargement des données…</div><div class="tip" id="tip"></div>
+      <div class="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zreset" aria-label="Revenir à la France entière" style="font-size:15px">⤢</button></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div></main>
+
+<style>
+.rank h2{font-size:clamp(24px,3vw,34px);max-width:30ch}.rank p{color:var(--mute);margin:8px 0 18px}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:2px 32px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;border:0;background:none;padding:8px 4px;min-height:44px;text-align:left;border-radius:8px;font-size:15px}
+.bar:hover{background:var(--panel)}.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .tr{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.bar .num{text-align:right;font-weight:650}
+</style>
+<section class="band rank"><div class="wrap">
+  <h2 id="rankT">Les départements les plus éloignés</h2>
+  <p id="rankS">Part des habitants au-delà du seuil. Cliquez sur un département pour zoomer dessus.</p>
+  <div class="bars" id="bars"></div>
+</div></section>
+
+<style>
+.meth{border-top:1px solid var(--line);color:var(--mute);font-size:15px}.meth h2{font-size:24px;color:var(--ink);margin-bottom:12px}
+.meth .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px}.meth p{margin:0 0 10px;max-width:68ch}.meth a{color:var(--ink)}
+</style>
+<footer class="band meth"><div class="wrap">
+  <h2>Méthode et limites</h2>
+  <div class="cols">
+    <div>
+      <p>Pour chaque commune, le point de départ est sa mairie. Les temps sont calculés en voiture sur le réseau routier OpenStreetMap (des autoroutes aux rues résidentielles, bacs compris), avec une vitesse par type de route plafonnée par les limitations connues. Un calcul de plus court chemin par service donne le temps vers l'équipement le plus proche par la route, qui n'est pas toujours le plus proche à vol d'oiseau.</p>
+      <p>Les îles sont reliées par leurs bacs, avec 20 minutes d'attente comptées à chaque traversée. Les temps ne comptent ni les embouteillages, ni les feux, ni les horaires d'ouverture, ni l'absence de voiture : ils sont plutôt optimistes, surtout en ville. Quand aucune route n'est connue (île sans bac, intérieur de la Guyane), le temps est une estimation à vol d'oiseau, signalée par « ≈ » dans la fiche de la commune.</p>
+    </div>
+    <div>
+      <p>Écoles : publiques uniquement (maternelles, primaires, élémentaires). Poste : bureaux et agences postales, hors relais commerçants. Gares : toutes les gares de voyageurs SNCF, sans tenir compte de la fréquence des trains ; pas de réseau ferré en Outre-mer. Urgences : la catégorie Insee regroupe services d'urgences et antennes SAMU-SMUR, ce qui peut flatter certains territoires. Mayotte n'est pas couverte (équipements non géolocalisés).</p>
+      <p>Sources : <a href="https://www.insee.fr/fr/statistiques/8217525">Insee, Base permanente des équipements 2025</a> ; réseau routier © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL) ; populations et communes : <a href="https://www.npmjs.com/package/@etalab/decoupage-administratif">découpage administratif Etalab</a>.</p>
+    </div>
+  </div>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+const fmtM=n=>n>=1e6?(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' million'+(n>=2e6?'s':''):fmt(n);
+const minutes=km=>{const r=km*1.3;return r<=5?r/40*60:7.5+(r-5)/70*60};
+let EST={};const tm=(k,i)=>D.min&&D.min[k]?D.min[k][i]:(D.km[k][i]==null?null:minutes(D.km[k][i]));
+const MULT=[1/3,2/3,1,1.5,2];
+const COLS=['#cfe6df','#93ccb9','#4fa38f','#f0a04b','#d6452f','#7d1530'];
+const edges=th=>MULT.map(m=>Math.round(th*m));
+const bucket=(t,th)=>{const e=edges(th);let i=0;while(i<e.length&&t>e[i])i++;return i};
+const REF={ecole:15,poste:15,medecin:15,fs:30,gare:30,urgences:30,maternite:30};
+const PHRASE={ecole:"d'une école publique",poste:"d'un bureau de poste",medecin:"d'un médecin généraliste",fs:"d'un espace France services",gare:"d'une gare",urgences:"d'un service d'urgences",maternite:"d'une maternité"};
+const SHORT={ecole:'École',poste:'Poste',medecin:'Médecin',fs:'France services',gare:'Gare',urgences:'Urgences',maternite:'Maternité'};
+const INSETS=[['971','Guadeloupe'],['972','Martinique'],['973','Guyane'],['974','La Réunion']];
+
+let D,N,T={},svc='maternite',thr=30,mode='grad',sel=-1,X,Y,B,qt,tf=d3.zoomIdentity,W=0,H=0,dpr=1,boxes=[];
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+
+async function load(){
+  const r=await fetch('data.json');const tot=+r.headers.get('Content-Length')||0;const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent='Chargement des données… '+(got/1e6).toFixed(1)+' Mo'+(tot?' / '+(tot/1e6).toFixed(1)+' Mo':'')}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+function project(){
+  const r=fig.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;
+  const c=D.communes,narrow=W<620;X=new Float32Array(N);Y=new Float32Array(N);boxes=[];
+  const iw=narrow?(W-20)/4:Math.min(130,Math.max(80,W*.15)),ih=narrow?Math.min(90,iw):Math.min((H-40)/4,iw*1.15);
+  const mainExt=narrow?[[8,8],[W-8,H-ih-20]]:[[iw+24,10],[W-10,H-10]];
+  const pts=k=>({type:'MultiPoint',coordinates:c.lon.map((x,i)=>k(i)?[x,c.lat[i]]:null).filter(Boolean)});
+  const metro=d3.geoConicConformal().parallels([44,49]).rotate([-3,0]).fitExtent(mainExt,pts(i=>!c.dep[i].startsWith('97')));
+  const prj={};INSETS.forEach(([d,name],j)=>{const x0=narrow?10+j*iw:10,y0=narrow?H-ih-10:10+j*(ih+8);const b=[[x0+6,y0+18],[x0+iw-10,y0+ih-6]];
+    prj[d]=d3.geoMercator().fitExtent(b,pts(i=>c.dep[i]===d));boxes.push({x:x0,y:y0,w:iw-4,h:ih,name})});
+  for(let i=0;i<N;i++){const p=(prj[c.dep[i]]||metro)([c.lon[i],c.lat[i]]);X[i]=p[0];Y[i]=p[1]}
+  qt=d3.quadtree().x(i=>X[i]).y(i=>Y[i]).addAll(d3.range(N));
+}
+
+function classify(){
+  const pop=D.communes.pop;B=new Uint8Array(N);let tot=0,out=0,nc=0;const arr=[];
+  for(let i=0;i<N;i++){const t=tm(svc,i);if(t==null){B[i]=255;continue}B[i]=mode==='grad'?bucket(t,thr):(t>thr?1:0);tot+=pop[i];arr.push([t,pop[i]]);if(t>thr){out+=pop[i];nc++}}
+  arr.sort((a,b)=>a[0]-b[0]);let acc=0,med=0;for(const [t,p] of arr){acc+=p;if(acc>=tot/2){med=t;break}}
+  const s=D.services.find(s=>s.key===svc);
+  $('sPop').textContent=fmt(out);$('sTxt').textContent=`habitants à plus de ${thr} min ${PHRASE[svc]}`;
+  $('sPct').textContent=out>0&&out/tot<1e-4?'< 0,01 %':(out/tot*100).toLocaleString('fr-FR',{maximumFractionDigits:out/tot<.01?2:1})+' %';$('sCom').textContent=fmt(nc);
+  $('sMed').textContent=Math.round(med)+' min';$('sEq').textContent=fmt(s.count)+(svc==='gare'?' (hors Outre-mer)':'');
+  $('headline').innerHTML=`<b>${esc(fmtM(out))}</b> ${out>=1e6?"d'habitants":out>1?'habitants':'habitant'} ${out>1?'vivent':'vit'} à plus de ${thr} minutes ${esc(PHRASE[svc])}`;
+  ranking();legend();draw();
+}
+
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+function color(b){if(b===255)return css('--off');return mode==='grad'?COLS[b]:(b?css('--acc'):css('--off'))}
+
+function draw(){
+  if(!X)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const k=tf.k,r=Math.max(1,Math.min(5,(W/700)*1.15*Math.pow(k,.5)));
+  ctx.strokeStyle=css('--line');ctx.fillStyle=css('--mute');ctx.lineWidth=1;ctx.font='600 12px Archivo,sans-serif';
+  for(const b of boxes){const x=tf.applyX(b.x),y=tf.applyY(b.y);ctx.strokeRect(x,y,b.w*k,b.h*k);ctx.fillText(b.name,x+6,y+14)}
+  const groups=new Map();for(let i=0;i<N;i++){const g=B[i];if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i)}
+  const order=[...groups.keys()].sort((a,b)=>(a===255?-1:a)-(b===255?-1:b));
+  for(const g of order){ctx.fillStyle=color(g);ctx.beginPath();for(const i of groups.get(g)){const x=tf.applyX(X[i]),y=tf.applyY(Y[i]);if(x<-r||y<-r||x>W+r||y>H+r)continue;const q=D.communes.dep[i].startsWith('97')?Math.max(r,2.2):r;if(q<2.2)ctx.rect(x-q,y-q,q*2,q*2);else{ctx.moveTo(x+q,y);ctx.arc(x,y,q,0,7)}}ctx.fill()}
+  if(sel>=0){const x=tf.applyX(X[sel]),y=tf.applyY(Y[sel]);ctx.lineWidth=2.5;ctx.strokeStyle=css('--ink');ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke();ctx.lineWidth=1}
+}
+
+function legend(){
+  const off='<span><i style="background:var(--off)"></i>';
+  $('legend').innerHTML=mode==='grad'
+    ?(e=>COLS.map((c,i)=>`<span><i style="background:${c}"></i>${i===0?'moins de '+e[0]+' min':i===COLS.length-1?'plus de '+e[i-1]+' min':e[i-1]+'–'+e[i]+' min'}</span>`).join(''))(edges(thr))+(svc==='gare'?off+'sans objet</span>':'')
+    :`<span><i style="background:var(--acc)"></i>au-delà de ${thr} min</span>${off}en deçà</span>`;
+}
+
+function ranking(){
+  const c=D.communes,agg={};
+  for(let i=0;i<N;i++){const t=tm(svc,i);if(t==null)continue;const d=c.dep[i];agg[d]??=[0,0];agg[d][0]+=c.pop[i];if(t>thr)agg[d][1]+=c.pop[i]}
+  const rows=Object.entries(agg).map(([d,[t,o]])=>[d,o/t]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,16);
+  $('rankT').textContent=`Les départements les plus éloignés ${PHRASE[svc]}`;
+  $('rankS').textContent=rows.length?`Part des habitants à plus de ${thr} min. Cliquez sur un département pour zoomer dessus.`:`Aucun département n'a d'habitants au-delà de ${thr} min pour ce service.`;
+  $('bars').innerHTML=rows.map(([d,p])=>`<button class="bar" data-d="${esc(d)}"><span>${esc(d)} · ${esc(D.deps[d]||'')}</span><span class="tr"><i style="width:${(p*100).toFixed(1)}%"></i></span><span class="num">${Math.round(p*100)} %</span></button>`).join('');
+}
+
+function zoomTo(x0,y0,x1,y1,maxK=30){const k=Math.min(maxK,.85/Math.max((x1-x0)/W,(y1-y0)/H,1e-6));d3.select(cv).transition().duration(650).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2))}
+
+function pick(i,fly){
+  sel=i;const c=D.communes;const s=D.services;
+  const rows=s.map(o=>{const km=D.km[o.key][i];if(km==null)return `<div class="svc"><i style="background:var(--off)"></i><b>${esc(o.label)}</b><span>—</span><em>Pas de réseau ferré de voyageurs</em></div>`;
+    const t=tm(o.key,i),est=EST[o.key]&&EST[o.key].has(i),pl=D.near[o.key]?D.places[o.key][D.near[o.key][i]]:null;
+    return `<div class="svc"><i style="background:${COLS[bucket(t,REF[o.key])]}"></i><b>${esc(o.label)}</b><span class="num">${est?'≈ ':''}${Math.round(t)} min</span><em>${est?'Pas de route connue, estimation à vol d\'oiseau ('+esc(km.toLocaleString('fr-FR'))+' km)':D.min?'':esc(km.toLocaleString('fr-FR'))+' km à vol d\'oiseau'}${pl?(est||!D.min?' · ':'')+esc(pl[0])+(pl[1]&&pl[1].toLowerCase()!==pl[0].toLowerCase()?' ('+esc(pl[1])+')':''):''}</em></div>`}).join('');
+  $('card').innerHTML=`<h3>${esc(c.nom[i])}</h3><div class="sub">${esc(D.deps[c.dep[i]]||c.dep[i])} · ${esc(fmt(c.pop[i]))} habitants</div><div style="margin-top:10px">${rows}</div><div class="sub">Couleur : temps comparé à ${'15 min (école, poste, médecin) ou 30 min (autres services)'}.</div>`;
+  $('card').classList.remove('hide');
+  if(fly)zoomTo(X[i]-40,Y[i]-40,X[i]+40,Y[i]+40,6);else draw();
+  if(innerWidth<=900)$('card').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+const zoom=d3.zoom().scaleExtent([1,60]).on('zoom',e=>{tf=e.transform;$('tip').style.display='none';draw()});
+function nearest(e){const [mx,my]=d3.pointer(e,cv);const [x,y]=tf.invert([mx,my]);const i=qt.find(x,y,10/tf.k);return i==null?null:{i,mx,my}}
+function setSvc(k){svc=D.services.some(s=>s.key===k)?k:'maternite';thr=REF[svc];$('thr').value=thr;$('thrv').textContent=thr+' min';
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.k===svc);if(location.hash.slice(1)!==svc)history.replaceState(null,'','#'+svc);classify()}
+
+load().then(d=>{
+  D=d;N=d.communes.code.length;$('load').remove();for(const k in (d.est||{}))EST[k]=new Set(d.est[k]);
+  $('chips').innerHTML=d.services.map(s=>`<button class="chip" data-k="${esc(s.key)}" aria-pressed="false">${esc(SHORT[s.key]||s.label)}</button>`).join('');
+  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setSvc(b.dataset.k)});
+  project();setSvc(location.hash.slice(1));
+  d3.select(cv).call(zoom).on('dblclick.zoom',null);
+  cv.addEventListener('pointermove',e=>{const n=nearest(e),tip=$('tip');if(!n){tip.style.display='none';return}const km=D.km[svc][n.i];
+    const t=tm(svc,n.i);tip.textContent=`${D.communes.nom[n.i]} · `+(t==null?'sans objet':Math.round(t)+' min de route');tip.style.left=n.mx+'px';tip.style.top=n.my+'px';tip.style.display='block'});
+  cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
+  cv.addEventListener('click',e=>{const n=nearest(e);if(n)pick(n.i,false)});
+  new ResizeObserver(()=>{const r=fig.getBoundingClientRect();if(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1){project();tf=d3.zoomIdentity;d3.select(cv).call(zoom.transform,tf);draw()}}).observe(fig);
+  const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-'’]/g,' ');
+  const idx=d.communes.nom.map(norm);let hits=[];
+  $('q').addEventListener('input',e=>{const q=norm(e.target.value.trim());if(q.length<2){$('res').innerHTML='';hits=[];return}
+    const a=[],b=[];for(let i=0;i<N&&a.length<8;i++){if(idx[i].startsWith(q))a.push(i);else if(b.length<8&&idx[i].includes(q))b.push(i)}
+    hits=a.concat(b).slice(0,8).sort((x,y)=>d.communes.pop[y]-d.communes.pop[x]);
+    $('res').innerHTML=hits.length?hits.map(i=>`<li><button data-i="${i}">${esc(d.communes.nom[i])} <small>${esc(d.deps[d.communes.dep[i]]||'')}</small></button></li>`).join(''):'<li class="sub" style="padding:8px">Aucune commune trouvée</li>'});
+  $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hits.length){pick(hits[0],true);$('res').innerHTML=''}});
+  $('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(+b.dataset.i,true);$('res').innerHTML=''}});
+  $('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let i=0;i<N;i++)if(d.communes.dep[i]===b.dataset.d){x0=Math.min(x0,X[i]);y0=Math.min(y0,Y[i]);x1=Math.max(x1,X[i]);y1=Math.max(y1,Y[i])}
+    zoomTo(x0,y0,x1,y1);fig.scrollIntoView({behavior:'smooth',block:'center'})});
+}).catch(err=>{$('load').textContent='Impossible de charger les données ('+err.message+').'});
+
+$('thr').addEventListener('input',e=>{thr=+e.target.value;$('thrv').textContent=thr+' min';if(D)classify()});
+$('mGrad').addEventListener('click',()=>{mode='grad';$('mGrad').setAttribute('aria-pressed',true);$('mThr').setAttribute('aria-pressed',false);if(D)classify()});
+$('mThr').addEventListener('click',()=>{mode='thr';$('mThr').setAttribute('aria-pressed',true);$('mGrad').setAttribute('aria-pressed',false);if(D)classify()});
+$('zin').addEventListener('click',()=>d3.select(cv).transition().call(zoom.scaleBy,1.8));
+$('zout').addEventListener('click',()=>d3.select(cv).transition().call(zoom.scaleBy,1/1.8));
+$('zreset').addEventListener('click',()=>d3.select(cv).transition().call(zoom.transform,d3.zoomIdentity));
+addEventListener('hashchange',()=>{if(D&&location.hash.slice(1)!==svc)setSvc(location.hash.slice(1))});
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+}
+</script>
+</body>
+</html>
